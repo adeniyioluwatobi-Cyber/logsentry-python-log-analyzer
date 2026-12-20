@@ -1,10 +1,18 @@
 import re
+from datetime import datetime, timedelta
+from collections import Counter, defaultdict, deque
 
-# LogSentry - Authentication Log Parser
+# ==========================================
+# LOGSENTRY - WEEK 2 BRUTE FORCE DETECTION
+# ==========================================
 
 LOG_FILE = "sample_auth.log"
 
-# Regular expression for extracting log information
+# Detection configuration
+THRESHOLD = 5
+TIME_WINDOW_MINUTES = 2
+
+# Log pattern
 log_pattern = re.compile(
     r"^(?P<timestamp>\d{4}-\d{2}-\d{2} "
     r"\d{2}:\d{2}:\d{2}) "
@@ -13,67 +21,173 @@ log_pattern = re.compile(
     r"status=(?P<status>SUCCESS|FAILED)$"
 )
 
-# Store parsed records
-parsed_logs = []
 
-# Counters
-total_lines = 0
-successful_logins = 0
-failed_logins = 0
-malformed_lines = 0
+def parse_log_line(line):
+    match = log_pattern.match(line.strip())
 
-print("=" * 55)
-print("             LOGSENTRY - LOG ANALYSER")
-print("=" * 55)
+    if not match:
+        return None
 
-try:
-    with open(LOG_FILE, "r", encoding="utf-8") as file:
+    record = match.groupdict()
 
+    record["timestamp"] = datetime.strptime(
+        record["timestamp"],
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    return record
+
+
+def load_logs(filename):
+    records = []
+    malformed = 0
+
+    with open(filename, "r", encoding="utf-8") as file:
         for line in file:
-            total_lines += 1
+            record = parse_log_line(line)
 
-            line = line.strip()
-
-            match = log_pattern.match(line)
-
-            if match:
-                record = match.groupdict()
-
-                parsed_logs.append(record)
-
-                if record["status"] == "SUCCESS":
-                    successful_logins += 1
-
-                elif record["status"] == "FAILED":
-                    failed_logins += 1
-
-                print(
-                    f"[{record['status']}] "
-                    f"Time: {record['timestamp']} | "
-                    f"User: {record['username']} | "
-                    f"IP: {record['ip']}"
-                )
-
+            if record:
+                records.append(record)
             else:
-                malformed_lines += 1
-                print(f"[SKIPPED] Malformed log: {line}")
+                malformed += 1
 
-    print("\n" + "=" * 55)
-    print("             SECURITY ANALYSIS REPORT")
-    print("=" * 55)
+    # Sort records chronologically
+    records.sort(key=lambda record: record["timestamp"])
 
-    print(f"Total log lines:       {total_lines}")
-    print(f"Valid records:         {len(parsed_logs)}")
-    print(f"Successful logins:     {successful_logins}")
-    print(f"Failed logins:         {failed_logins}")
-    print(f"Malformed lines:       {malformed_lines}")
+    return records, malformed
 
-    print("=" * 55)
 
-except FileNotFoundError:
-    print(f"ERROR: Log file '{LOG_FILE}' was not found.")
+def find_suspicious_bursts(records, group_key):
+    groups = defaultdict(list)
 
-except PermissionError:
-    print(f"ERROR: No permission to read '{LOG_FILE}'.")
+    for record in records:
+        if record["status"] == "FAILED":
+            groups[record[group_key]].append(record["timestamp"])
 
-print("\nLogSentry analysis completed.")
+    alerts = []
+
+    window = timedelta(minutes=TIME_WINDOW_MINUTES)
+
+    for identifier, timestamps in groups.items():
+
+        timestamps.sort()
+
+        recent = deque()
+
+        for timestamp in timestamps:
+
+            while recent and timestamp - recent[0] > window:
+                recent.popleft()
+
+            recent.append(timestamp)
+
+            if len(recent) >= THRESHOLD:
+                alerts.append({
+                    "identifier": identifier,
+                    "count": len(recent),
+                    "start": recent[0],
+                    "end": timestamp
+                })
+
+                break
+
+    return alerts
+
+
+def analyse_logs(records):
+
+    failed_records = [
+        record for record in records
+        if record["status"] == "FAILED"
+    ]
+
+    successful = sum(
+        1 for record in records
+        if record["status"] == "SUCCESS"
+    )
+
+    ip_counts = Counter(
+        record["ip"] for record in failed_records
+    )
+
+    user_counts = Counter(
+        record["username"] for record in failed_records
+    )
+
+    print("\n" + "=" * 60)
+    print("             LOGSENTRY SECURITY REPORT")
+    print("=" * 60)
+
+    print(f"Total records: {len(records)}")
+    print(f"Successful logins: {successful}")
+    print(f"Failed logins: {len(failed_records)}")
+
+    print("\nTOP 5 IP ADDRESSES BY FAILED LOGINS")
+
+    for ip, count in ip_counts.most_common(5):
+        print(f"{ip}: {count} failures")
+
+    print("\nFAILED LOGINS PER USER")
+
+    for username, count in user_counts.most_common():
+        print(f"{username}: {count} failures")
+
+    print("\nBRUTE-FORCE DETECTION")
+
+    ip_alerts = find_suspicious_bursts(records, "ip")
+
+    if ip_alerts:
+        for alert in ip_alerts:
+            print("\n[ALERT] POSSIBLE BRUTE-FORCE ACTIVITY")
+            print(f"IP Address: {alert['identifier']}")
+            print(f"Failed Attempts: {alert['count']}")
+            print(f"Start: {alert['start']}")
+            print(f"End: {alert['end']}")
+    else:
+        print("No suspicious IP activity detected.")
+
+    print("\nUSER ACCOUNT DETECTION")
+
+    user_alerts = find_suspicious_bursts(
+        records, "username"
+    )
+
+    if user_alerts:
+        for alert in user_alerts:
+            print("\n[ALERT] POSSIBLE ACCOUNT ATTACK")
+            print(f"Username: {alert['identifier']}")
+            print(f"Failed Attempts: {alert['count']}")
+    else:
+        print("No suspicious username activity detected.")
+
+    print("\n" + "=" * 60)
+    print("LogSentry analysis completed.")
+    print("=" * 60)
+
+
+def main():
+
+    print("=" * 60)
+    print("       LOGSENTRY - WEEK 2 DETECTION ENGINE")
+    print("=" * 60)
+
+    try:
+        records, malformed = load_logs(LOG_FILE)
+
+        print(f"\nValid records: {len(records)}")
+        print(f"Malformed records: {malformed}")
+
+        print(f"Detection threshold: {THRESHOLD}")
+        print(f"Time window: {TIME_WINDOW_MINUTES} minutes")
+
+        analyse_logs(records)
+
+    except FileNotFoundError:
+        print(f"ERROR: {LOG_FILE} was not found.")
+
+    except PermissionError:
+        print(f"ERROR: Cannot read {LOG_FILE}.")
+
+
+if __name__ == "__main__":
+    main()

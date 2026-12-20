@@ -1,112 +1,115 @@
-# LogSentry - Python Authentication Log Analyzer
+# LogSentry – Python Authentication Log Analyzer
 
 ## Project Overview
 
-LogSentry is a beginner-friendly Python cybersecurity
-project designed to read and analyse authentication log
-files.
+LogSentry is a Python-based cybersecurity project designed to parse authentication logs, monitor login activities, and identify suspicious authentication patterns.
 
-The tool extracts timestamps, usernames, IP addresses
-and login statuses using Python regular expressions.
-
-It also identifies malformed log entries and generates
-a summary of authentication activities.
-
-## Project Objectives
-
-- Read authentication logs line by line.
-- Extract timestamps, usernames and IP addresses.
-- Identify successful and failed login attempts.
-- Store parsed records in Python dictionaries.
-- Detect and skip malformed log entries.
-- Generate a security analysis summary.
-
-## Technologies Used
-
-- Kali Linux
-- Python 3
-- Regular Expressions (re module)
-- Linux Terminal
-- Git and GitHub
-
-## Project Structure
-
-logsentry/
-|
-|-- logsentry.py
-|-- sample_auth.log
-|-- README.md
-
-## Sample Log Format
-
-2026-12-19 09:15:22 username=admin ip=192.168.1.10 status=SUCCESS
-
-2026-12-19 09:17:45 username=john ip=192.168.1.15 status=FAILED
+The project demonstrates how Python can support basic security monitoring and brute-force detection.
 
 ## Features
 
-1. Authentication log parsing.
-2. Timestamp extraction.
-3. Username identification.
-4. IP address extraction.
-5. Login status classification.
-6. Malformed record detection.
-7. Automated security summary.
+### Week 1 – Log Parsing
+- Reads authentication log files.
+- Extracts timestamps, usernames, IP addresses, and login statuses.
+- Counts successful and failed login attempts.
+- Identifies malformed log entries.
 
-## Test Results
+### Week 2 – Brute-Force Detection
+- Counts failed login attempts per IP address.
+- Counts failed login attempts per username.
+- Displays the top five IP addresses with failed logins.
+- Converts timestamps using Python datetime.
+- Detects five or more failed attempts within a configurable two-minute window.
+- Generates alerts for suspicious IP addresses and usernames.
+- Uses a sliding time-window detection method.
 
-Test dataset: 50 generated authentication records.
+## Technologies Used
 
-Successful logins: 23
+- Python 3
+- Kali Linux
+- Regular Expressions
+- datetime
+- collections.Counter
+- pytest
 
-Failed logins: 27
+## Project Structure
 
-Malformed records tested: 3
+```text
+logsentry/
+├── logsentry.py
+├── sample_auth.log
+├── README.md
+└── tests/
+    └── test_detection.py
+```
 
-Malformed records skipped: 3
-
-Total lines during malformed test: 53
-
-Valid records processed: 50
-
-## How to Run
+## Installation
 
 Clone the repository:
 
-git clone YOUR_GITHUB_REPOSITORY_URL
+```bash
+git clone https://github.com/adeniyioluwatobi-Cyber/logsentry-python-log-analyzer
+```
 
-Navigate into the project:
+Enter the project directory:
 
+```bash
 cd logsentry
+```
 
-Run the analyzer:
+## Usage
 
+Run the authentication log analyzer:
+
+```bash
 python3 logsentry.py
+```
+
+## Detection Configuration
+
+The detection settings are defined at the top of `logsentry.py`:
+
+```python
+THRESHOLD = 5
+TIME_WINDOW_MINUTES = 2
+```
+
+These values can be adjusted to change the detection sensitivity.
+
+## Automated Testing
+
+Install pytest if necessary:
+
+```bash
+pip install pytest
+```
+
+Run the tests:
+
+```bash
+pytest -v
+```
+
+### Test Results
+
+Four automated tests successfully passed:
+
+1. Five failed logins within two minutes.
+2. Five failed logins spread over one hour.
+3. Fewer than five failed logins.
+4. Repeated failures against one username.
 
 ## Learning Outcomes
 
-Through this project, I gained practical experience
-in Python file handling, regular expressions,
-data extraction, error handling and basic
-authentication log analysis.
+This project strengthened my understanding of:
 
-This project also introduced me to the importance
-of log monitoring in Security Operations Centre
-(SOC) environments.
+- Authentication log analysis.
+- Python programming for cybersecurity.
+- Brute-force detection.
+- Timestamp processing.
+- Security event monitoring.
+- Automated software testing.
 
-## Ethical and Legal Statement
+## Disclaimer
 
-This project uses generated sample authentication
-logs for educational purposes.
-
-Only analyse logs from systems you own or have
-explicit permission to access.
-
-Scanning, attacking or accessing systems without
-authorization may be illegal.
-
-## Author
-
-Adeniyi Oluwatobi Olaniyi
-
-Cybersecurity Student | Aspiring SOC Analyst
+This project uses simulated authentication logs for educational and defensive cybersecurity purposes.
