@@ -1,115 +1,87 @@
-# LogSentry – Python Authentication Log Analyzer
+# LogSentry – Python Security Log Analyzer
 
-## Project Overview
+**SkillMe Cybersecurity Internship – Week 3**
 
-LogSentry is a Python-based cybersecurity project designed to parse authentication logs, monitor login activities, and identify suspicious authentication patterns.
+LogSentry is a Python-based security log analysis tool designed to identify suspicious authentication activity and detect potential brute-force login attempts.
 
-The project demonstrates how Python can support basic security monitoring and brute-force detection.
+## Project Features
 
-## Features
-
-### Week 1 – Log Parsing
-- Reads authentication log files.
-- Extracts timestamps, usernames, IP addresses, and login statuses.
-- Counts successful and failed login attempts.
-- Identifies malformed log entries.
-
-### Week 2 – Brute-Force Detection
-- Counts failed login attempts per IP address.
-- Counts failed login attempts per username.
-- Displays the top five IP addresses with failed logins.
-- Converts timestamps using Python datetime.
-- Detects five or more failed attempts within a configurable two-minute window.
-- Generates alerts for suspicious IP addresses and usernames.
-- Uses a sliding time-window detection method.
-
-## Technologies Used
-
-- Python 3
-- Kali Linux
-- Regular Expressions
-- datetime
-- collections.Counter
-- pytest
-
-## Project Structure
-
-```text
-logsentry/
-├── logsentry.py
-├── sample_auth.log
-├── README.md
-└── tests/
-    └── test_detection.py
-```
-
-## Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/adeniyioluwatobi-Cyber/logsentry-python-log-analyzer
-```
-
-Enter the project directory:
-
-```bash
-cd logsentry
-```
-
-## Usage
-
-Run the authentication log analyzer:
-
-```bash
-python3 logsentry.py
-```
+- Supports custom authentication logs.
+- Supports Linux SSH authentication logs (`auth.log` style).
+- Detects brute-force login activity using a sliding time window.
+- Tracks suspicious IP addresses and targeted usernames.
+- Configurable log format through command-line arguments.
+- Exports security alerts to CSV and JSON.
+- Handles missing files, empty files and malformed log entries.
+- Provides readable terminal security reports.
 
 ## Detection Configuration
 
-The detection settings are defined at the top of `logsentry.py`:
+- Failed login threshold: 5 attempts.
+- Detection window: 2 minutes.
+- Detection rules:
+  - `IP_BRUTE_FORCE`
+  - `USER_BRUTE_FORCE`
 
-```python
-THRESHOLD = 5
-TIME_WINDOW_MINUTES = 2
-```
+## Requirements
 
-These values can be adjusted to change the detection sensitivity.
+- Python 3
+- pytest (for automated testing)
 
-## Automated Testing
+## Usage
 
-Install pytest if necessary:
+### Custom authentication logs
 
 ```bash
-pip install pytest
+python3 logsentry.py --file sample_auth.log --format custom
 ```
 
-Run the tests:
+### Linux SSH authentication logs
+
+```bash
+python3 logsentry.py --file sample_linux_auth.log --format linux
+```
+
+### Run automated tests
 
 ```bash
 pytest -v
 ```
 
-### Test Results
+## Generated Reports
 
-Four automated tests successfully passed:
+LogSentry generates:
 
-1. Five failed logins within two minutes.
-2. Five failed logins spread over one hour.
-3. Fewer than five failed logins.
-4. Repeated failures against one username.
+- `alerts.csv` – Spreadsheet-compatible security alerts.
+- `alerts.json` – Structured security alert data.
 
-## Learning Outcomes
+Each alert includes:
 
-This project strengthened my understanding of:
+- Timestamp
+- IP address
+- Username
+- Failed attempt count
+- Detection rule name
 
-- Authentication log analysis.
-- Python programming for cybersecurity.
-- Brute-force detection.
-- Timestamp processing.
-- Security event monitoring.
-- Automated software testing.
+## Testing
 
-## Disclaimer
+The project includes automated tests for:
 
-This project uses simulated authentication logs for educational and defensive cybersecurity purposes.
+- Brute-force attempts within two minutes.
+- Failed attempts spread over a longer period.
+- Login attempts below the detection threshold.
+- Detection per username.
+
+## Ethical Use
+
+This project is intended for cybersecurity education, authorized security testing and defensive log analysis.
+
+All sample authentication records use synthetic usernames and IP addresses. No private authentication information should be committed to the repository.
+
+## Developer
+
+Adeniyi Oluwatobi Olaniyi
+
+Cybersecurity Student | Python Security Projects | Defensive Security
+
+GitHub: https://github.com/adeniyioluwatobi-Cyber

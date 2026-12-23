@@ -1,19 +1,21 @@
 import re
+import csv
+import json
+import argparse
+
 from datetime import datetime, timedelta
 from collections import Counter, defaultdict, deque
+from pathlib import Path
+
 
 # ==========================================
-# LOGSENTRY - WEEK 2 BRUTE FORCE DETECTION
+# LOGSENTRY - WEEK 3 ALERT REPORTING ENGINE
 # ==========================================
 
-LOG_FILE = "sample_auth.log"
-
-# Detection configuration
 THRESHOLD = 5
 TIME_WINDOW_MINUTES = 2
 
-# Log pattern
-log_pattern = re.compile(
+CUSTOM_PATTERN = re.compile(
     r"^(?P<timestamp>\d{4}-\d{2}-\d{2} "
     r"\d{2}:\d{2}:\d{2}) "
     r"username=(?P<username>[a-zA-Z0-9_.-]+) "
@@ -21,9 +23,29 @@ log_pattern = re.compile(
     r"status=(?P<status>SUCCESS|FAILED)$"
 )
 
+LINUX_PATTERN = re.compile(
+    r"^(?P<month>[A-Z][a-z]{2})\s+"
+    r"(?P<day>\d{1,2}) "
+    r"(?P<time>\d{2}:\d{2}:\d{2}) "
+    r"(?P<host>\S+) sshd\[\d+\]: "
+    r"(?P<message>.*)$"
+)
 
-def parse_log_line(line):
-    match = log_pattern.match(line.strip())
+FAILED_PATTERN = re.compile(
+    r"Failed password for (?:invalid user )?"
+    r"(?P<username>\S+) from "
+    r"(?P<ip>(?:\d{1,3}\.){3}\d{1,3})"
+)
+
+SUCCESS_PATTERN = re.compile(
+    r"Accepted password for "
+    r"(?P<username>\S+) from "
+    r"(?P<ip>(?:\d{1,3}\.){3}\d{1,3})"
+)
+
+
+def parse_custom_line(line):
+    match = CUSTOM_PATTERN.match(line.strip())
 
     if not match:
         return None
@@ -38,40 +60,98 @@ def parse_log_line(line):
     return record
 
 
-def load_logs(filename):
+def parse_linux_line(line, year):
+    match = LINUX_PATTERN.match(line.strip())
+
+    if not match:
+        return None
+
+    message = match.group("message")
+
+    failed = FAILED_PATTERN.search(message)
+    successful = SUCCESS_PATTERN.search(message)
+
+    if failed:
+        details = failed.groupdict()
+        status = "FAILED"
+
+    elif successful:
+        details = successful.groupdict()
+        status = "SUCCESS"
+
+    else:
+        return None
+
+    timestamp_text = (
+        f"{year} {match.group('month')} "
+        f"{match.group('day')} {match.group('time')}"
+    )
+
+    timestamp = datetime.strptime(
+        timestamp_text,
+        "%Y %b %d %H:%M:%S"
+    )
+
+    return {
+        "timestamp": timestamp,
+        "username": details["username"],
+        "ip": details["ip"],
+        "status": status
+    }
+
+
+def load_logs(filename, log_format):
+
     records = []
     malformed = 0
 
-    with open(filename, "r", encoding="utf-8") as file:
-        for line in file:
-            record = parse_log_line(line)
+    current_year = datetime.now().year
 
-            if record:
-                records.append(record)
-            else:
+    with open(filename, "r", encoding="utf-8") as file:
+
+        for line in file:
+
+            try:
+                if log_format == "custom":
+                    record = parse_custom_line(line)
+
+                elif log_format == "linux":
+                    record = parse_linux_line(
+                        line, current_year
+                    )
+
+                else:
+                    raise ValueError("Unsupported log format")
+
+                if record:
+                    records.append(record)
+                else:
+                    malformed += 1
+
+            except (ValueError, OverflowError):
                 malformed += 1
 
-    # Sort records chronologically
     records.sort(key=lambda record: record["timestamp"])
 
     return records, malformed
 
 
 def find_suspicious_bursts(records, group_key):
+
     groups = defaultdict(list)
 
     for record in records:
         if record["status"] == "FAILED":
-            groups[record[group_key]].append(record["timestamp"])
+            groups[record[group_key]].append(
+                record["timestamp"]
+            )
 
     alerts = []
-
     window = timedelta(minutes=TIME_WINDOW_MINUTES)
 
     for identifier, timestamps in groups.items():
 
         timestamps.sort()
-
         recent = deque()
 
         for timestamp in timestamps:
@@ -82,6 +162,7 @@ def find_suspicious_bursts(records, group_key):
             recent.append(timestamp)
 
             if len(recent) >= THRESHOLD:
+
                 alerts.append({
                     "identifier": identifier,
                     "count": len(recent),
@@ -114,80 +195,164 @@ def analyse_logs(records):
         record["username"] for record in failed_records
     )
 
-    print("\n" + "=" * 60)
-    print("             LOGSENTRY SECURITY REPORT")
-    print("=" * 60)
+    print("\n" + "=" * 75)
+    print("LOGSENTRY SECURITY ANALYSIS")
+    print("=" * 75)
 
     print(f"Total records: {len(records)}")
     print(f"Successful logins: {successful}")
     print(f"Failed logins: {len(failed_records)}")
 
-    print("\nTOP 5 IP ADDRESSES BY FAILED LOGINS")
+    print("\nTOP 5 IP ADDRESSES")
 
     for ip, count in ip_counts.most_common(5):
-        print(f"{ip}: {count} failures")
+        print(f"{ip:<20} {count} failures")
 
     print("\nFAILED LOGINS PER USER")
 
     for username, count in user_counts.most_common():
-        print(f"{username}: {count} failures")
-
-    print("\nBRUTE-FORCE DETECTION")
+        print(f"{username:<20} {count} failures")
 
     ip_alerts = find_suspicious_bursts(records, "ip")
+    user_alerts = find_suspicious_bursts(records, "username")
 
-    if ip_alerts:
-        for alert in ip_alerts:
-            print("\n[ALERT] POSSIBLE BRUTE-FORCE ACTIVITY")
-            print(f"IP Address: {alert['identifier']}")
-            print(f"Failed Attempts: {alert['count']}")
-            print(f"Start: {alert['start']}")
-            print(f"End: {alert['end']}")
+    alerts = []
+
+    for alert in ip_alerts:
+        alerts.append({
+            "time": alert["end"],
+            "ip": alert["identifier"],
+            "user": "",
+            "count": alert["count"],
+            "rule_name": "IP_BRUTE_FORCE"
+        })
+
+    for alert in user_alerts:
+        alerts.append({
+            "time": alert["end"],
+            "ip": "",
+            "user": alert["identifier"],
+            "count": alert["count"],
+            "rule_name": "USER_BRUTE_FORCE"
+        })
+
+    print("\nDETECTION ALERTS")
+
+    if alerts:
+        for alert in alerts:
+            print(
+                f"[ALERT] {alert['rule_name']} | "
+                f"IP: {alert['ip'] or 'N/A'} | "
+                f"User: {alert['user'] or 'N/A'} | "
+                f"Count: {alert['count']}"
+            )
     else:
-        print("No suspicious IP activity detected.")
+        print("No suspicious activity detected.")
 
-    print("\nUSER ACCOUNT DETECTION")
+    print("=" * 75)
 
-    user_alerts = find_suspicious_bursts(
-        records, "username"
-    )
+    return alerts
 
-    if user_alerts:
-        for alert in user_alerts:
-            print("\n[ALERT] POSSIBLE ACCOUNT ATTACK")
-            print(f"Username: {alert['identifier']}")
-            print(f"Failed Attempts: {alert['count']}")
-    else:
-        print("No suspicious username activity detected.")
 
-    print("\n" + "=" * 60)
-    print("LogSentry analysis completed.")
-    print("=" * 60)
+def export_alerts(alerts):
+
+    fieldnames = [
+        "time", "ip", "user", "count", "rule_name"
+    ]
+
+    with open("alerts.csv", "w", newline="", encoding="utf-8") as file:
+
+        writer = csv.DictWriter(
+            file, fieldnames=fieldnames
+        )
+
+        writer.writeheader()
+
+        for alert in alerts:
+            row = alert.copy()
+            row["time"] = row["time"].isoformat()
+            writer.writerow(row)
+
+    json_alerts = []
+
+    for alert in alerts:
+        row = alert.copy()
+        row["time"] = row["time"].isoformat()
+        json_alerts.append(row)
+
+    with open("alerts.json", "w", encoding="utf-8") as file:
+        json.dump(json_alerts, file, indent=4)
+
+    print("\nReports successfully generated:")
+    print("- alerts.csv")
+    print("- alerts.json")
 
 
 def main():
 
-    print("=" * 60)
-    print("       LOGSENTRY - WEEK 2 DETECTION ENGINE")
-    print("=" * 60)
+    parser = argparse.ArgumentParser(
+        description="LogSentry Week 3 Security Log Analyzer"
+    )
+
+    parser.add_argument(
+        "--file",
+        default="sample_auth.log",
+        help="Path to the authentication log file"
+    )
+
+    parser.add_argument(
+        "--format",
+        choices=["custom", "linux"],
+        default="custom",
+        help="Choose the log format"
+    )
+
+    args = parser.parse_args()
+
+    print("=" * 75)
+    print("LOGSENTRY - WEEK 3 DETECTION ENGINE")
+    print("=" * 75)
 
     try:
-        records, malformed = load_logs(LOG_FILE)
 
-        print(f"\nValid records: {len(records)}")
-        print(f"Malformed records: {malformed}")
+        if not Path(args.file).is_file():
+            print(f"ERROR: File does not exist: {args.file}")
+            return
 
+        if Path(args.file).stat().st_size == 0:
+            print(f"ERROR: File is empty: {args.file}")
+            return
+
+        records, malformed = load_logs(
+            args.file, args.format
+        )
+
+        if not records:
+            print("ERROR: No valid authentication records found.")
+            print(f"Malformed or unsupported lines: {malformed}")
+            return
+
+        print(f"\nInput file: {args.file}")
+        print(f"Log format: {args.format}")
+        print(f"Valid records: {len(records)}")
+        print(f"Malformed lines: {malformed}")
         print(f"Detection threshold: {THRESHOLD}")
         print(f"Time window: {TIME_WINDOW_MINUTES} minutes")
 
-        analyse_logs(records)
+        alerts = analyse_logs(records)
 
-    except FileNotFoundError:
-        print(f"ERROR: {LOG_FILE} was not found.")
+        export_alerts(alerts)
 
     except PermissionError:
-        print(f"ERROR: Cannot read {LOG_FILE}.")
+        print(f"ERROR: Permission denied: {args.file}")
+
+    except FileNotFoundError:
+        print(f"ERROR: File not found: {args.file}")
+
+    except OSError as error:
+        print(f"ERROR: Unable to read file: {error}")
 
 
 if __name__ == "__main__":
     main()
+

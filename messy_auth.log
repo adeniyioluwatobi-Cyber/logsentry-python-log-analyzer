@@ -1,0 +1,4 @@
+Dec 23 07:15:10 kali sshd[1234]: Failed password for admin from 192.168.1.100 port 51234 ssh2
+THIS IS AN INVALID LOG ENTRY
+Dec 23 07:15:20 kali sshd[1235]: Failed password for admin from 192.168.1.100 port 51235 ssh2
+INVALID DATA

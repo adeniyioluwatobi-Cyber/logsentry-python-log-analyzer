@@ -1,4 +1,6 @@
 __pycache__/
 .pytest_cache/
-*.py[cod]
+*.pyc
+empty.log
+logsentry_week2_backup.py
 sample_auth_backup.log
