@@ -1,87 +1,194 @@
-# LogSentry – Python Security Log Analyzer
+# 🛡️ LogSentry – Python Security Log Analyzer & Dashboard
 
-**SkillMe Cybersecurity Internship – Week 3**
+**A Python-based cybersecurity monitoring tool for authentication log analysis, brute-force detection and security incident investigation.**
 
-LogSentry is a Python-based security log analysis tool designed to identify suspicious authentication activity and detect potential brute-force login attempts.
+## 📌 Project Overview
 
-## Project Features
+LogSentry is an educational cybersecurity project developed to analyse authentication logs, identify suspicious login behaviour and generate security alerts.
 
-- Supports custom authentication logs.
-- Supports Linux SSH authentication logs (`auth.log` style).
-- Detects brute-force login activity using a sliding time window.
-- Tracks suspicious IP addresses and targeted usernames.
-- Configurable log format through command-line arguments.
-- Exports security alerts to CSV and JSON.
-- Handles missing files, empty files and malformed log entries.
-- Provides readable terminal security reports.
+The project includes a command-line detection engine and an interactive Streamlit dashboard that helps users visualise authentication activity and investigate potential brute-force attacks.
 
-## Detection Configuration
+## 🚀 Features
 
-- Failed login threshold: 5 attempts.
-- Detection window: 2 minutes.
-- Detection rules:
-  - `IP_BRUTE_FORCE`
-  - `USER_BRUTE_FORCE`
+### Log Analysis
+- Parse custom authentication logs.
+- Support Linux SSH authentication logs.
+- Identify successful and failed login attempts.
+- Detect malformed log entries.
 
-## Requirements
+### Brute-Force Detection
+- Detect suspicious login attempts using a sliding time window.
+- Default threshold: 5 failed attempts within 2 minutes.
+- Monitor suspicious activity by IP address and username.
+- Identify frequently targeted accounts.
 
-- Python 3
-- pytest (for automated testing)
+### Alert Reporting
+- Generate security alerts.
+- Export alerts in CSV format.
+- Export alerts in JSON format.
 
-## Usage
+### Security Dashboard
+- Upload authentication log files.
+- Display total, successful and failed logins.
+- Visualise failed login activity over time.
+- Display flagged IP addresses and usernames.
+- Analyse login activity using charts.
 
-### Custom authentication logs
+### Incident Investigation
+- Document suspicious authentication activity.
+- Establish incident timelines.
+- Identify potential security risks.
+- Recommend defensive security measures.
 
-```bash
-python3 logsentry.py --file sample_auth.log --format custom
+## 🛠️ Technologies Used
+
+- Python
+- Streamlit
+- Pandas
+- Matplotlib
+- Pytest
+- Linux / Kali Linux
+- Git and GitHub
+
+## 📂 Project Structure
+
+```text
+logsentry/
+│
+├── app.py
+├── logsentry.py
+├── README.md
+├── INCIDENT.md
+├── requirements.txt
+├── .gitignore
+│
+├── sample_auth.log
+├── sample_linux_auth.log
+│
+├── alerts.csv
+├── alerts.json
+│
+└── tests/
+    └── test_detection.py
 ```
 
-### Linux SSH authentication logs
+## ⚙️ Installation and Setup
+
+### 1. Clone the repository
 
 ```bash
-python3 logsentry.py --file sample_linux_auth.log --format linux
+git clone https://github.com/adeniyioluwatobi-Cyber/logsentry-python-log-analyzer.git
 ```
 
-### Run automated tests
+### 2. Enter the project directory
+
+```bash
+cd logsentry-python-log-analyzer
+```
+
+### 3. Create a virtual environment
+
+```bash
+python3 -m venv .venv
+```
+
+### 4. Activate the environment
+
+```bash
+source .venv/bin/activate
+```
+
+### 5. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+## ▶️ Running LogSentry
+
+### Command-line analysis
+
+Analyse a custom authentication log:
+
+```bash
+python logsentry.py --file sample_auth.log --format custom
+```
+
+Analyse Linux SSH authentication logs:
+
+```bash
+python logsentry.py --file sample_linux_auth.log --format linux
+```
+
+### Launch the security dashboard
+
+```bash
+streamlit run app.py
+```
+
+Open the local URL provided by Streamlit in your browser.
+
+Upload an authentication log and select its corresponding format to begin analysis.
+
+## 🧪 Running Tests
+
+Run the automated detection tests:
 
 ```bash
 pytest -v
 ```
 
-## Generated Reports
-
-LogSentry generates:
-
-- `alerts.csv` – Spreadsheet-compatible security alerts.
-- `alerts.json` – Structured security alert data.
-
-Each alert includes:
-
-- Timestamp
-- IP address
-- Username
-- Failed attempt count
-- Detection rule name
-
-## Testing
-
-The project includes automated tests for:
-
-- Brute-force attempts within two minutes.
+The existing test suite checks:
+- Brute-force detection within the configured time window.
 - Failed attempts spread over a longer period.
-- Login attempts below the detection threshold.
-- Detection per username.
+- Login activity below the detection threshold.
+- Detection by username.
 
-## Ethical Use
+## 📊 Sample Detection Results
 
-This project is intended for cybersecurity education, authorized security testing and defensive log analysis.
+Analysis of the supplied custom authentication log produced:
 
-All sample authentication records use synthetic usernames and IP addresses. No private authentication information should be committed to the repository.
+| Metric | Result |
+|---|---:|
+| Total authentication records | 55 |
+| Successful logins | 23 |
+| Failed logins | 32 |
+| Flagged IP addresses | 1 |
+| Malformed records | 0 |
 
-## Developer
+A brute-force alert was generated for `192.168.1.200`, which produced five failed login attempts within the configured two-minute window.
 
-Adeniyi Oluwatobi Olaniyi
 
-Cybersecurity Student | Python Security Projects | Defensive Security
+## 📄 Incident Report
 
-GitHub: https://github.com/adeniyioluwatobi-Cyber
+See [INCIDENT.md](INCIDENT.md) for the investigation summary, incident timeline, findings, potential impact and recommended defensive measures.
+
+## 🔐 Ethical Considerations
+
+LogSentry is developed strictly for educational and defensive cybersecurity purposes.
+
+The supplied authentication logs are sample data. Always obtain appropriate authorisation before analysing real authentication logs or monitoring systems.
+
+## 👨‍💻 Author
+
+**Adeniyi Oluwatobi Olaniyi**
+
+Cybersecurity Student | Aspiring SOC Analyst | Python Security Projects
+
+GitHub: [adeniyioluwatobi-Cyber](https://github.com/adeniyioluwatobi-Cyber)
+
+---
+
+**Project:** SkillMe Remote Cybersecurity Internship – Week 4
+
+**LogSentry: Turning authentication logs into actionable security insights.**
+## Application Screenshots
+
+### Security Dashboard
+![Security Dashboard](dashboard-custom.png)
+
+### Login Activity
+![Login Activity](login-activity.png)
+
+### Security Alerts
+![Security Alerts](security-alerts.png)
